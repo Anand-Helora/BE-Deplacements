@@ -51,6 +51,7 @@
     </div>
   </div>
   <div class="bottom">
+    <button class="rappel" id="garde-rappel" hidden><span class="dot"></span><span id="garde-rappel-txt"></span></button>
     <button class="btn outline-light" data-go="feuille">Voir la feuille du mois</button>
     <button class="btn primary-light" id="garde-go">DÉMARRER</button>
   </div>
@@ -69,39 +70,10 @@
     <svg class="wheel-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
     <div class="wheel"><h2>Où allez-vous ?</h2><div class="list"><div class="band"></div><div class="sc" id="wheel-arr"></div></div></div>
   </div>
-  <div class="compteur">
-    <svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg>
-    <div class="grow"><span class="muted small">Compteur au départ</span><b id="tr-compteur">—</b></div>
-    <button class="round-btn" id="tr-photo" aria-label="Le compteur a changé, reprendre une photo"><svg><use href="#i-cam"/></svg></button>
-  </div>
   <div class="bottom"><button class="btn primary" id="tr-go">DÉMARRER LE TRAJET</button></div>
 </section>
 
-<!-- 3 / 6. Photo du compteur -->
-<section class="screen dark scan" data-screen="scan">
-  <svg class="sigle-mini" aria-hidden="true"><use href="#sigle"/></svg>
-  <div class="scan-side">
-    <header class="head"><div class="lbl-row"><button class="back" id="scan-back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow light" id="scan-lbl"></span></div><h1>Photo du compteur</h1></header>
-  </div>
-  <div class="scan-zone">
-    <div class="viewfinder">
-      <video id="video" playsinline muted autoplay></video>
-      <div class="vf-msg" id="vf-msg">Activation de la caméra…</div>
-      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
-      <span class="beam" aria-hidden="true"></span>
-      <span class="aim" aria-hidden="true"></span><span class="tri l"></span><span class="tri r"></span>
-    </div>
-    <p class="hint">Approchez-vous : le kilométrage doit remplir le cadre, centré sur la ligne. Vous vérifierez juste après.</p>
-  </div>
-  <div class="scan-bar">
-    <button class="side-btn" id="scan-taper"><span><svg><use href="#i-pad"/></svg></span>Taper</button>
-    <button class="shutter" id="scan-shoot" aria-label="Prendre la photo"><span></span></button>
-    <button class="side-btn" id="scan-lamp" hidden><span><svg><use href="#i-lamp"/></svg></span>Lampe</button>
-  </div>
-  <input type="file" id="scan-file" accept="image/*" capture="environment" hidden>
-</section>
-
-<!-- 4 / 7. Vérifier le kilométrage -->
+<!-- 3 / 6. Taper le kilométrage -->
 <section class="screen" data-screen="saisie">
   <svg class="sigle-mini" aria-hidden="true"><use href="#sigle"/></svg>
   <header class="head"><div class="lbl-row"><button class="back" id="saisie-back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow" id="saisie-lbl"></span></div><h1>Kilométrage<br>au compteur</h1></header>
@@ -109,7 +81,6 @@
     <div class="valrow"><b id="saisie-val"></b><span class="caret"></span><span class="unit">km</span></div>
     <span class="valnote" id="saisie-note"></span>
   </div>
-  <img class="photo-lue" id="saisie-photo" alt="Zone du compteur lue sur la photo" hidden>
   <div class="grow"></div>
   <div class="pad" data-pad="saisie"></div>
   <div class="bottom"><button class="btn primary" id="saisie-ok"></button></div>
@@ -125,13 +96,12 @@
       <div class="trait"></div>
       <div class="etape"><span class="num full">2</span><div><span class="muted small">Destination</span><b id="er-arr"></b></div></div>
     </div>
-    <div class="info"><span class="dot"></span><span>Rangez le téléphone pendant la route. À l'arrivée, ouvrez l'appli : elle reprendra ici.</span></div>
+    <div class="info"><span class="dot"></span><span>Rangez le téléphone pendant la route. À l'arrivée, même plus tard, ouvrez l'appli : elle reprendra ici.</span></div>
   </div>
   <div class="grow"></div>
   <div class="bottom">
     <button class="link-btn muted" id="er-cancel">Annuler ce trajet</button>
-    <button class="link-btn" id="er-taper">Taper le kilométrage d'arrivée</button>
-    <button class="btn primary" id="er-scan">SCANNER L'ARRIVÉE</button>
+    <button class="btn primary" id="er-arrive">SAISIR L'ARRIVÉE</button>
   </div>
 </section>
 
@@ -179,7 +149,7 @@
 <!-- 10. Trajet oublié -->
 <section class="screen" data-screen="oublie">
   <svg class="sigle-mini" aria-hidden="true"><use href="#sigle"/></svg>
-  <header class="head"><div class="lbl-row"><button class="back" data-go="feuille" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow">FEUILLE DU MOIS</span></div><h1>Trajet oublié</h1></header>
+  <header class="head"><div class="lbl-row"><button class="back" data-go="feuille" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow">FEUILLE DU MOIS</span></div><h1 id="ob-titre">Trajet oublié</h1></header>
   <div class="pad-x ob-body">
     <div class="choix">
       <label class="ch"><span>Date</span><input type="date" id="ob-date"></label>
@@ -215,6 +185,8 @@
       <div class="f"><label for="p-telpro">Professionnel</label><input id="p-telpro" type="tel" inputmode="tel" placeholder="064 …"></div>
       <div class="f"><label for="p-telperso">Personnel</label><input id="p-telperso" type="tel" inputmode="tel" placeholder="04 …"></div>
     </div>
+    <span class="eyebrow sec">VOITURE</span>
+    <button type="button" class="link-btn" id="p-voiture">J'ai changé de voiture</button>
     <span class="eyebrow sec">DONNÉES</span>
     <button type="button" class="link-btn danger" id="p-reset">Effacer tous mes trajets</button>
   </form>
@@ -236,11 +208,8 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="vendor/tesseract/tesseract.min.js" defer></script>
 <script src="vendor/exceljs.min.js" defer></script>
 <script src="js/store.js" defer></script>
-<script src="js/lecteur.js" defer></script>
-<script src="js/ocr.js" defer></script>
 <script src="js/export.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>

@@ -10,12 +10,12 @@
   // Contexte de l'écran en cours (non sauvegardé)
   const ctx = {
     choix: { depart: null, arrivee: null },
-    scanMode: 'depart',       // 'depart' | 'arrivee'
+    mode: 'depart',           // saisie du compteur : 'depart' | 'arrivee'
     saisie: '',               // chiffres tapés
-    saisieLue: false,         // valeur venue de la photo
     arrivee: null,            // { kmArrivee, km, motif, journeeEntiere, arCW }
     feuilleMois: S.cleMois(S.aujourdhui()),
-    oublie: { km: '', motif: null }
+    oublie: { km: '', motif: null },
+    edition: null             // id du trajet modifié depuis la feuille
   };
 
   /* ---------- Petits outils ---------- */
@@ -60,7 +60,6 @@
     // garde-fous : écrans qui ont besoin d'un trajet
     if ((nom === 'enroute') && !S.etat.enCours) nom = 'trajets';
     if ((nom === 'arrivee') && (!S.etat.enCours || !ctx.arrivee)) nom = S.etat.enCours ? 'enroute' : 'trajets';
-    if (ecranActuel === 'scan' && nom !== 'scan') arreterScan();
     $$('.screen').forEach(s => s.classList.toggle('on', s.dataset.screen === nom));
     ecranActuel = nom;
     rendus[nom]();
@@ -77,8 +76,16 @@
     const p = S.etat.profil.prenom.trim();
     $('#garde-titre').textContent = p ? 'Bonjour, ' + p + '.' : 'Mes déplacements';
     $('.garde .eyebrow').textContent = p ? 'MES DÉPLACEMENTS' : 'HELORA';
-    $('#garde-go').textContent = S.etat.enCours ? 'REPRENDRE LE TRAJET' : 'DÉMARRER';
+    const enc = S.etat.enCours;
+    $('#garde-go').textContent = enc ? 'REPRENDRE LE TRAJET' : 'DÉMARRER';
+    $('#garde-rappel').hidden = !enc;
+    if (enc) {
+      const dt = new Date(enc.date + 'T12:00:00');
+      const quand = enc.date === S.aujourdhui() ? '' : ', parti ' + JOURS_LONG[dt.getDay()].toLowerCase() + ' ' + dt.getDate();
+      $('#garde-rappel-txt').textContent = 'Trajet en cours vers ' + enc.arrivee + quand + '. Saisissez l’arrivée.';
+    }
   };
+  $('#garde-rappel').onclick = () => ouvrirSaisie('arrivee');
   $('#garde-go').onclick = () => aller(S.etat.enCours ? 'enroute' : 'trajets');
 
   /* ---------- 2. Mes trajets ---------- */
@@ -135,10 +142,6 @@
     ctx.choix.depart = dep; ctx.choix.arrivee = arr;
     requestAnimationFrame(() => { placerRoue($('#wheel-dep'), dep); placerRoue($('#wheel-arr'), arr); });
 
-    const connu = e.dernierKm != null;
-    $('#tr-compteur').textContent = connu ? fmtKm(e.dernierKm) + ' km' : 'Photo au départ';
-    $('#tr-photo').setAttribute('aria-label', connu ? 'Le compteur a changé, reprendre une photo' : 'Prendre une photo du compteur');
-    try { Ocr.preparer(); } catch (err) {}
   };
 
   function verifierChoix() {
@@ -148,15 +151,7 @@
     return true;
   }
 
-  $('#tr-go').onclick = () => {
-    if (!verifierChoix()) return;
-    if (S.etat.dernierKm != null) {
-      demarrerTrajet(S.etat.dernierKm);
-    } else {
-      ouvrirScan('depart');
-    }
-  };
-  $('#tr-photo').onclick = () => { if (verifierChoix()) ouvrirScan('depart'); };
+  $('#tr-go').onclick = () => { if (verifierChoix()) ouvrirSaisie('depart'); };
 
   function demarrerTrajet(kmDepart) {
     const d = new Date();
@@ -164,88 +159,13 @@
       depart: ctx.choix.depart, arrivee: ctx.choix.arrivee, kmDepart: Number(kmDepart),
       debut: d.toISOString(), date: S.iso(d)
     };
-    S.etat.dernierKm = Number(kmDepart);
     S.sauver();
     aller('enroute');
   }
 
-  /* ---------- 3/6. Photo du compteur ---------- */
-  let lampeOn = false;
-  function ouvrirScan(mode) { ctx.scanMode = mode; aller('scan'); }
-
-  rendus.scan = async () => {
-    const enc = S.etat.enCours;
-    $('#scan-lbl').textContent = ctx.scanMode === 'depart'
-      ? 'DÉPART DE ' + (ctx.choix.depart || '').toUpperCase()
-      : 'ARRIVÉE À ' + ((enc && enc.arrivee) || '').toUpperCase();
-    const msg = $('#vf-msg');
-    msg.hidden = false; msg.textContent = 'Activation de la caméra…';
-    $('#scan-shoot').disabled = false;
-    $('#scan-lamp').hidden = true; lampeOn = false; $('#scan-lamp').classList.remove('on');
-    try { Ocr.preparer(); } catch (e) {}
-    try {
-      const r = await Ocr.demarrer($('#video'));
-      if (ecranActuel !== 'scan') { Ocr.arreter(); return; }
-      msg.hidden = true;
-      $('#scan-lamp').hidden = !r.lampe;
-    } catch (e) {
-      msg.textContent = 'Caméra indisponible. Touchez le bouton rond pour prendre une photo, ou « Taper ».';
-    }
-  };
-  function arreterScan() { Ocr.arreter(); $('[data-screen=scan]').classList.remove('busy'); }
-
-  $('#scan-back').onclick = () => aller(ctx.scanMode === 'depart' ? 'trajets' : 'enroute');
-  $('#scan-taper').onclick = () => ouvrirSaisie('', false);
-  $('#scan-lamp').onclick = async () => {
-    lampeOn = !lampeOn;
-    if (await Ocr.lampe(lampeOn)) $('#scan-lamp').classList.toggle('on', lampeOn);
-  };
-
-  function minimumAttendu() {
-    const e = S.etat;
-    if (ctx.scanMode === 'arrivee' && e.enCours) return e.enCours.kmDepart;
-    return e.dernierKm || null;
-  }
-
-  async function apresLecture(promesse) {
-    const ecran = $('[data-screen=scan]');
-    ecran.classList.add('busy');
-    $('#scan-shoot').disabled = true;
-    const msg = $('#vf-msg');
-    try {
-      const n = await promesse;
-      ctx.photo = Ocr.derniereImage;
-      ouvrirSaisie(n != null ? String(n) : '', n != null, true);
-    } catch (e) {
-      toast(e && e.message === 'ocr-indisponible' ? 'Lecture indisponible pour le moment. Tapez le kilométrage.' : 'Lecture impossible. Tapez le kilométrage.');
-      ouvrirSaisie('', false);
-    } finally {
-      ecran.classList.remove('busy');
-      $('#scan-shoot').disabled = false;
-      msg.hidden = true;
-    }
-  }
-
-  $('#scan-shoot').onclick = () => {
-    const v = $('#video');
-    if (v.srcObject && v.videoWidth) {
-      const vf = $('.viewfinder');
-      $('#vf-msg').hidden = false; $('#vf-msg').textContent = 'Lecture des chiffres…';
-      apresLecture(Ocr.lireDepuisVideo(v, vf.clientWidth / vf.clientHeight, minimumAttendu()));
-    } else {
-      $('#scan-file').click();
-    }
-  };
-  $('#scan-file').onchange = e => {
-    const f = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (f) apresLecture(Ocr.lireDepuisFichier(f, minimumAttendu()));
-  };
-
-  /* ---------- 4/7. Vérifier ou taper le kilométrage ---------- */
-  function ouvrirSaisie(valeur, lue, avecPhoto) {
-    ctx.saisie = valeur; ctx.saisieLue = lue;
-    if (!avecPhoto) ctx.photo = null;
+  /* ---------- 3/4. Taper le kilométrage (départ ou arrivée) ---------- */
+  function ouvrirSaisie(mode) {
+    ctx.mode = mode; ctx.saisie = '';
     aller('saisie');
   }
 
@@ -267,7 +187,6 @@
 
   construirePad($('[data-pad=saisie]'), k => {
     ctx.saisie = appliquerTouche(ctx.saisie, k, 7);
-    ctx.saisieLue = false;
     majSaisie();
   });
 
@@ -275,28 +194,41 @@
     $('#saisie-val').textContent = ctx.saisie ? fmtKm(ctx.saisie) : '';
     const note = $('#saisie-note');
     note.className = 'valnote';
-    const ph = $('#saisie-photo');
-    ph.hidden = !ctx.photo; if (ctx.photo) ph.src = ctx.photo;
-    if (ctx.saisieLue) note.innerHTML = svg('i-check') + 'Lu sur la photo, vérifiez les chiffres';
-    else if (ctx.photo && !ctx.saisie) { note.className = 'valnote warn'; note.textContent = 'Chiffres non lus : tapez-les en vous aidant de la photo'; }
-    else if (ctx.scanMode === 'arrivee' && S.etat.enCours) note.textContent = 'Au départ : ' + fmtKm(S.etat.enCours.kmDepart) + ' km';
-    else note.textContent = 'Tapez les chiffres du compteur';
+    const enc = S.etat.enCours;
+    if (ctx.mode === 'arrivee' && enc) {
+      const dist = Number(ctx.saisie) - enc.kmDepart;
+      if (ctx.saisie && dist > 0) note.innerHTML = svg('i-check') + 'Distance : ' + fmtKm(dist) + ' km';
+      else note.textContent = 'Au départ : ' + fmtKm(enc.kmDepart) + ' km';
+    } else {
+      note.textContent = 'Tapez le kilométrage affiché au compteur';
+    }
     $('#saisie-ok').disabled = !ctx.saisie;
   }
 
   rendus.saisie = () => {
     const enc = S.etat.enCours;
-    const dep = ctx.scanMode === 'depart';
+    const dep = ctx.mode !== 'arrivee';
     $('#saisie-lbl').textContent = dep ? 'DÉPART DE ' + (ctx.choix.depart || '').toUpperCase() : 'ARRIVÉE À ' + ((enc && enc.arrivee) || '').toUpperCase();
     $('#saisie-ok').textContent = dep ? 'VALIDER LE DÉPART' : "VALIDER L'ARRIVÉE";
     majSaisie();
   };
-  $('#saisie-back').onclick = () => aller('scan');
+  $('#saisie-back').onclick = () => aller(ctx.mode === 'arrivee' ? 'enroute' : 'trajets');
 
   $('#saisie-ok').onclick = async () => {
     const val = Number(ctx.saisie);
     if (!val) return;
-    if (ctx.scanMode === 'depart') { demarrerTrajet(val); return; }
+    if (ctx.mode !== 'arrivee') {
+      // Départ : on compare au dernier relevé seulement après la saisie (pas d'ancrage)
+      const dk = S.etat.dernierKm;
+      if (dk != null && val < dk) {
+        const autre = await confirmer('Compteur plus bas que le dernier relevé',
+          'Votre dernier relevé était de ' + fmtKm(dk) + ' km. Avez-vous changé de voiture ?', 'Oui, autre voiture', 'Corriger');
+        if (!autre) return;
+      }
+      demarrerTrajet(val);
+      if (dk != null && val > dk) toast(fmtKm(val - dk) + ' km parcourus depuis votre dernier trajet (non comptés).');
+      return;
+    }
     const enc = S.etat.enCours;
     const km = val - enc.kmDepart;
     if (km <= 0) {
@@ -305,7 +237,7 @@
       note.textContent = 'Le compteur doit dépasser ' + fmtKm(enc.kmDepart) + ' km';
       return;
     }
-    if (km > 400 && !(await confirmer('Trajet de ' + fmtKm(km) + ' km ?', 'C’est beaucoup pour un trajet entre sites. Vérifiez les chiffres du compteur.', 'C’est correct', 'Corriger'))) return;
+    if (km > 300 && !(await confirmer('Trajet de ' + fmtKm(km) + ' km ?', 'C’est beaucoup pour un trajet entre sites. Vérifiez les chiffres du compteur.', 'C’est correct', 'Corriger'))) return;
     const motifHabituel = (S.etat.trajets.slice().reverse().find(t => t.arrivee === enc.arrivee && t.motif) || {}).motif || null;
     ctx.arrivee = { kmArrivee: val, km, motif: motifHabituel, journeeEntiere: false, arCW: false };
     aller('arrivee');
@@ -318,10 +250,8 @@
     $('#er-dep').textContent = e.depart;
     $('#er-km').textContent = 'Départ, compteur ' + fmtKm(e.kmDepart);
     $('#er-arr').textContent = e.arrivee;
-    try { Ocr.preparer(); } catch (err) {}
   };
-  $('#er-scan').onclick = () => ouvrirScan('arrivee');
-  $('#er-taper').onclick = () => { ctx.scanMode = 'arrivee'; ouvrirSaisie('', false); };
+  $('#er-arrive').onclick = () => ouvrirSaisie('arrivee');
   $('#er-cancel').onclick = async () => {
     if (!(await confirmer('Annuler ce trajet ?', 'Le trajet en cours sera supprimé. Rien ne sera ajouté à la feuille.', 'Oui, annuler', 'Non'))) return;
     S.etat.enCours = null; S.sauver(); ctx.arrivee = null;
@@ -401,7 +331,11 @@
     liste.forEach((t, i) => {
       const dt = new Date(t.date + 'T12:00:00');
       const row = document.createElement('div');
-      row.className = 'row';
+      row.className = 'row edit';
+      row.setAttribute('role', 'button'); row.tabIndex = 0;
+      row.setAttribute('aria-label', 'Modifier le trajet ' + t.depart + ' vers ' + t.arrivee);
+      row.onclick = ev => { if (!ev.target.closest('.x')) { ctx.edition = t.id; aller('oublie'); } };
+      row.onkeydown = ev => { if (ev.key === 'Enter') row.onclick(ev); };
       if (i === liste.length - 1) row.style.borderBottom = '0';
       const d = document.createElement('span'); d.className = 'd'; d.textContent = JOURS[dt.getDay()] + ' ' + dt.getDate();
       const tt = document.createElement('span'); tt.className = 't'; tt.textContent = t.depart + ' → ' + t.arrivee;
@@ -464,16 +398,22 @@
   construireMotifs($('[data-motifs=oublie]'), true, m => { ctx.oublie.motif = m; marquerMotif($('[data-motifs=oublie]'), m); });
   construirePad($('[data-pad=oublie]'), k => { ctx.oublie.km = appliquerTouche(ctx.oublie.km, k, 4); $('#ob-val').textContent = ctx.oublie.km; });
 
+  $('[data-go=oublie]').addEventListener('click', () => { ctx.edition = null; }, true);
+
   rendus.oublie = () => {
     const e = S.etat;
-    ctx.oublie = { km: '', motif: null };
+    const t = ctx.edition && e.trajets.find(x => x.id === ctx.edition);
+    if (!t) ctx.edition = null;
+    ctx.oublie = t ? { km: String(t.km || ''), motif: t.motif } : { km: '', motif: null };
     const d = $('#ob-date');
-    d.value = S.aujourdhui(); d.max = S.aujourdhui();
-    const dep = e.profil.site || e.dernierLieu || 'Jolimont';
+    d.max = S.aujourdhui(); d.value = t ? t.date : S.aujourdhui();
+    const dep = t ? t.depart : (e.profil.site || e.dernierLieu || 'Jolimont');
     remplirSelect($('#ob-dep'), dep);
-    remplirSelect($('#ob-arr'), S.SITES.find(s => s !== dep));
-    $('#ob-val').textContent = '';
-    marquerMotif($('[data-motifs=oublie]'), null);
+    remplirSelect($('#ob-arr'), t ? t.arrivee : S.SITES.find(s => s !== dep));
+    $('#ob-val').textContent = ctx.oublie.km;
+    marquerMotif($('[data-motifs=oublie]'), ctx.oublie.motif);
+    $('#ob-titre').textContent = t ? 'Modifier le trajet' : 'Trajet oublié';
+    $('#ob-ok').textContent = t ? 'ENREGISTRER' : 'AJOUTER À LA FEUILLE';
   };
 
   $('#ob-ok').onclick = () => {
@@ -483,11 +423,21 @@
     if (dep === arr) { toast('Le départ et la destination sont identiques.'); return; }
     if (!o.motif) { toast('Choisissez le motif.'); return; }
     if (!Number(o.km)) { toast('Tapez la distance parcourue.'); return; }
-    S.ajouterTrajet({ date, heure: '', depart: dep, arrivee: arr, intermediaire: '', kmDepart: null, kmArrivee: null,
-      km: Number(o.km), motif: o.motif, journeeEntiere: false, arCW: false });
+    const t = ctx.edition && S.etat.trajets.find(x => x.id === ctx.edition);
+    if (t) {
+      const cw = S.estCW(dep) || S.estCW(arr);
+      Object.assign(t, { date, depart: dep, arrivee: arr, km: Number(o.km), motif: o.motif,
+        journeeEntiere: cw && t.journeeEntiere, arCW: cw && t.arCW });
+      S.etat.trajets.sort((a, b) => (a.date + (a.heure || '')).localeCompare(b.date + (b.heure || '')));
+      S.sauver();
+    } else {
+      S.ajouterTrajet({ date, heure: '', depart: dep, arrivee: arr, intermediaire: '', kmDepart: null, kmArrivee: null,
+        km: Number(o.km), motif: o.motif, journeeEntiere: false, arCW: false });
+    }
+    ctx.edition = null;
     ctx.feuilleMois = S.cleMois(date);
     aller('feuille', true);
-    toast('Trajet ajouté : ' + o.km + ' km.');
+    toast(t ? 'Trajet modifié.' : 'Trajet ajouté : ' + o.km + ' km.');
   };
 
   /* ---------- 11. Paramètres ---------- */
@@ -508,6 +458,12 @@
   $('#p-reset').onclick = async () => {
     if (await confirmer('Effacer tous vos trajets ?', 'Tous les trajets enregistrés sur ce téléphone seront supprimés. Vos paramètres sont conservés.', 'Tout effacer', 'Annuler')) {
       S.toutEffacer(); toast('Trajets effacés.');
+    }
+  };
+
+  $('#p-voiture').onclick = async () => {
+    if (await confirmer('Vous avez changé de voiture ?', 'Le dernier relevé du compteur sera oublié. Vos trajets restent sur la feuille.', 'Oui', 'Annuler')) {
+      S.etat.dernierKm = null; S.sauver(); toast('C’est noté. Tapez le compteur de la nouvelle voiture au prochain départ.');
     }
   };
 
