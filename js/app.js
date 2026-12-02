@@ -507,6 +507,22 @@
   };
 
   /* ---------- Démarrage ---------- */
+  // Hauteur réellement visible : sur certains Android, 100 % inclut la zone
+  // cachée sous la barre de navigation et les boutons du bas disparaissent.
+  const appEl = document.getElementById('app');
+  function ajusterHauteur() {
+    const a = document.activeElement;
+    if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; // clavier ouvert : on ne bouge pas
+    const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
+    if (h > 300) appEl.style.height = h + 'px';
+  }
+  ajusterHauteur();
+  window.addEventListener('resize', ajusterHauteur);
+  window.addEventListener('orientationchange', () => setTimeout(ajusterHauteur, 300));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', ajusterHauteur);
+  document.addEventListener('focusout', () => setTimeout(ajusterHauteur, 300));
+  window.addEventListener('pageshow', ajusterHauteur);
+
   if (!S.stockageOk) setTimeout(() => toast('Attention : la mémoire du navigateur est bloquée, rien ne sera gardé.'), 600);
   const depart = (location.hash || '').slice(1);
   aller(['feuille', 'parametres', 'oublie', 'trajets', 'enroute'].includes(depart) ? depart : 'garde', true);
