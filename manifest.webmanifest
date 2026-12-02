@@ -1,0 +1,18 @@
+{
+  "name": "Mes déplacements · Helora",
+  "short_name": "Déplacements",
+  "description": "Kilomètres entre sites Helora, prêts pour la feuille de déplacements du mois.",
+  "lang": "fr-BE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#044550",
+  "theme_color": "#044550",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

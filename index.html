@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#044550">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Déplacements">
+<title>Mes déplacements · Helora</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="sigle" viewBox="0 0 349 290"><g fill="none" stroke="currentColor" stroke-width="32" stroke-linecap="round"><path d="M17 145H271"/><path d="M144 17V273"/><path d="M331 17V273"/></g></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></g></symbol>
+  <symbol id="i-lamp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6l-1 7h-4z"/><path d="M10 9v11a2 2 0 0 0 4 0V9"/></g></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></g></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-del" viewBox="0 0 28 22"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h16v18H9L2 11z"/><path d="M14 7l7 8M21 7l-7 8"/></g></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></g></symbol>
+  <symbol id="m-reunion" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M15 14.5c3 0 6 1.3 6 4.5"/></g></symbol>
+  <symbol id="m-releve" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/></g></symbol>
+  <symbol id="m-travail" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<main id="app">
+
+<!-- 1. Page de garde -->
+<section class="screen dark garde" data-screen="garde">
+  <button class="corner-btn" data-go="parametres" aria-label="Paramètres"><svg><use href="#i-gear"/></svg></button>
+  <div class="dept"><span></span><b>Bureau d'études<br>et des infrastructures</b><span></span></div>
+  <div class="garde-center">
+    <div class="sigle-rond"><svg viewBox="0 0 349 290" role="img" aria-label="Sigle Helora"><use href="#sigle"/></svg></div>
+    <div class="garde-txt">
+      <span class="eyebrow light">MES DÉPLACEMENTS</span>
+      <h1 id="garde-titre">Mes déplacements</h1>
+      <p>Vos kilomètres entre sites, prêts pour la feuille du mois.</p>
+    </div>
+  </div>
+  <div class="bottom">
+    <button class="btn outline-light" data-go="feuille">Voir la feuille du mois</button>
+    <button class="btn primary-light" id="garde-go">DÉMARRER</button>
+  </div>
+</section>
+
+<!-- 2. Mes trajets -->
+<section class="screen" data-screen="trajets">
+  <svg class="sigle-mini" aria-hidden="true"><use href="#sigle"/></svg>
+  <header class="head"><div class="lbl-row"><button class="back" data-go="garde" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow" id="tr-mois"></span></div><h1>Mes trajets</h1></header>
+  <div class="recap">
+    <div class="rond"><b id="tr-km">0</b><span>km</span></div>
+    <div class="recap-txt"><span class="eyebrow">CE MOIS-CI</span><span id="tr-nb" class="big"></span><span id="tr-jours" class="muted"></span></div>
+  </div>
+  <div class="wheels">
+    <div class="wheel"><h2>D'où partez-vous ?</h2><div class="list"><div class="band"></div><div class="sc" id="wheel-dep"></div></div></div>
+    <svg class="wheel-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+    <div class="wheel"><h2>Où allez-vous ?</h2><div class="list"><div class="band"></div><div class="sc" id="wheel-arr"></div></div></div>
+  </div>
+  <div class="compteur">
+    <svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg>
+    <div class="grow"><span class="muted small">Compteur au départ</span><b id="tr-compteur">—</b></div>
+    <button class="round-btn" id="tr-photo" aria-label="Le compteur a changé, reprendre une photo"><svg><use href="#i-cam"/></svg></button>
+  </div>
+  <div class="bottom"><button class="btn primary" id="tr-go">DÉMARRER LE TRAJET</button></div>
+</section>
+
+<!-- 3 / 6. Photo du compteur -->
+<section class="screen dark scan" data-screen="scan">
+  <svg class="sigle-mini" aria-hidden="true"><use href="#sigle"/></svg>
+  <div class="scan-side">
+    <header class="head"><div class="lbl-row"><button class="back" id="scan-back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow light" id="scan-lbl"></span></div><h1>Photo du compteur</h1></header>
+  </div>
+  <div class="scan-zone">
+    <div class="viewfinder">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="vf-msg" id="vf-msg">Activation de la caméra…</div>
+      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+      <span class="beam" aria-hidden="true"></span>
+      <span class="aim" aria-hidden="true"></span><span class="tri l"></span><span class="tri r"></span>
+    </div>
+    <p class="hint">Alignez le kilométrage total sur la ligne. Vous pourrez vérifier les chiffres juste après.</p>
+  </div>
+  <div class="scan-bar">
+    <button class="side-btn" id="scan-taper"><span><svg><use href="#i-pad"/></svg></span>Taper</button>
+    <button class="shutter" id="scan-shoot" aria-label="Prendre la photo"><span></span></button>
+    <button class="side-btn" id="scan-lamp" hidden><span><svg><use href="#i-lamp"/></svg></span>Lampe</button>
+  </div>
+  <input type="file" id="scan-file" accept="image/*" capture="environment" hidden>
+</section>
+
+<!-- 4 / 7. Vérifier le kilométrage -->
+<section class="screen" data-screen="saisie">
+  <svg class="sigle-mini" aria-hidden="true"><use href="#sigle"/></svg>
+  <header class="head"><div class="lbl-row"><button class="back" id="saisie-back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow" id="saisie-lbl"></span></div><h1>Kilométrage<br>au compteur</h1></header>
+  <div class="valbox">
+    <div class="valrow"><b id="saisie-val"></b><span class="caret"></span><span class="unit">km</span></div>
+    <span class="valnote" id="saisie-note"></span>
+  </div>
+  <div class="grow"></div>
+  <div class="pad" data-pad="saisie"></div>
+  <div class="bottom"><button class="btn primary" id="saisie-ok"></button></div>
+</section>
+
+<!-- 5. Trajet en cours -->
+<section class="screen" data-screen="enroute">
+  <svg class="sigle-mini on-dark" aria-hidden="true"><use href="#sigle"/></svg>
+  <header class="bandeau"><div class="lbl-row"><span class="eyebrow light" id="er-lbl"></span></div><h1>Trajet<br>en cours</h1></header>
+  <div class="pad-x er-body">
+    <div class="etapes">
+      <div class="etape"><span class="num">1</span><div><span class="muted small" id="er-km"></span><b id="er-dep"></b></div></div>
+      <div class="trait"></div>
+      <div class="etape"><span class="num full">2</span><div><span class="muted small">Destination</span><b id="er-arr"></b></div></div>
+    </div>
+    <div class="info"><span class="dot"></span><span>Rangez le téléphone pendant la route. À l'arrivée, ouvrez l'appli : elle reprendra ici.</span></div>
+  </div>
+  <div class="grow"></div>
+  <div class="bottom">
+    <button class="link-btn muted" id="er-cancel">Annuler ce trajet</button>
+    <button class="link-btn" id="er-taper">Taper le kilométrage d'arrivée</button>
+    <button class="btn primary" id="er-scan">SCANNER L'ARRIVÉE</button>
+  </div>
+</section>
+
+<!-- 8. Bien arrivé -->
+<section class="screen" data-screen="arrivee">
+  <svg class="sigle-mini on-dark" aria-hidden="true"><use href="#sigle"/></svg>
+  <header class="bandeau split">
+    <div><div class="lbl-row"><span class="eyebrow light" id="ar-lbl"></span></div><h1>Bien<br>arrivé</h1><span class="light small" id="ar-kms"></span></div>
+    <div class="rond big"><b id="ar-km"></b><span>km</span></div>
+  </header>
+  <div class="pad-x motif-zone">
+    <h2 class="motif-titre">Motif du déplacement</h2>
+    <div class="motifs" data-motifs="arrivee"></div>
+    <div class="cw" id="ar-cw" hidden>
+      <label class="check"><input type="checkbox" id="ar-journee"><span>Journée entière sur le site</span></label>
+      <label class="check"><input type="checkbox" id="ar-arcw"><span>A/R Constantinople – Warquignies dans la journée</span></label>
+    </div>
+  </div>
+  <div class="bottom"><button class="btn primary" id="ar-save">ENREGISTRER</button></div>
+</section>
+
+<!-- 9. Feuille du mois -->
+<section class="screen" data-screen="feuille">
+  <svg class="sigle-mini on-dark" aria-hidden="true"><use href="#sigle"/></svg>
+  <header class="bandeau split">
+    <div>
+      <div class="lbl-row"><button class="back light" data-go="garde" aria-label="Retour"><svg><use href="#i-back"/></svg></button>
+<span class="eyebrow light" id="fe-mois"></span></div>
+      <h1>Feuille de<br>déplacements</h1>
+    </div>
+    <div class="rond"><b id="fe-km"></b><span>km</span></div>
+  </header>
+  <div class="mois-nav">
+    <button class="mois-btn" id="fe-prev"><svg><use href="#i-back"/></svg><span id="fe-prev-lbl"></span></button>
+    <button class="mois-btn droite" id="fe-next"><span id="fe-next-lbl"></span><svg><use href="#i-chev"/></svg></button>
+  </div>
+  <div class="liste" id="fe-liste"></div>
+  <div class="bottom sep">
+    <button class="btn outline" data-go="oublie"><svg><use href="#i-plus"/></svg>Ajouter un trajet oublié</button>
+    <button class="btn primary" id="fe-export">EXPORTER LA FEUILLE</button>
+  </div>
+</section>
+
+<!-- 10. Trajet oublié -->
+<section class="screen" data-screen="oublie">
+  <svg class="sigle-mini" aria-hidden="true"><use href="#sigle"/></svg>
+  <header class="head"><div class="lbl-row"><button class="back" data-go="feuille" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow">FEUILLE DU MOIS</span></div><h1>Trajet oublié</h1></header>
+  <div class="pad-x ob-body">
+    <div class="choix">
+      <label class="ch"><span>Date</span><input type="date" id="ob-date"></label>
+      <label class="ch"><span>Départ</span><select id="ob-dep"></select></label>
+      <label class="ch"><span>Destination</span><select id="ob-arr"></select></label>
+    </div>
+    <div class="motifs small" data-motifs="oublie"></div>
+    <div class="valbox slim">
+      <span class="muted small">Distance parcourue</span>
+      <div class="valrow"><b id="ob-val"></b><span class="caret"></span><span class="unit">km</span></div>
+    </div>
+  </div>
+  <div class="grow"></div>
+  <div class="pad compact" data-pad="oublie"></div>
+  <div class="bottom"><button class="btn primary" id="ob-ok">AJOUTER À LA FEUILLE</button></div>
+</section>
+
+<!-- 11. Paramètres -->
+<section class="screen" data-screen="parametres">
+  <svg class="sigle-mini" aria-hidden="true"><use href="#sigle"/></svg>
+  <header class="head"><div class="lbl-row"><button class="back" data-go="garde" aria-label="Retour"><svg><use href="#i-back"/></svg></button><span class="eyebrow">MES INFORMATIONS</span></div><h1>Paramètres</h1></header>
+  <form class="form" id="form-param" autocomplete="on">
+    <span class="eyebrow sec">IDENTITÉ</span>
+    <div class="two">
+      <div class="f"><label for="p-prenom">Prénom</label><input id="p-prenom" autocomplete="given-name" placeholder="Votre prénom"></div>
+      <div class="f"><label for="p-nom">Nom</label><input id="p-nom" autocomplete="family-name" placeholder="Votre nom"></div>
+    </div>
+    <div class="f"><label for="p-service">Département ou service</label><input id="p-service" placeholder="Ex. Bureau d'études"></div>
+    <div class="f"><label for="p-site">Site principal d'activité</label><div class="sel"><select id="p-site"></select><svg><use href="#i-chev"/></svg></div></div>
+    <div class="f"><label for="p-adresse">Adresse du domicile</label><input id="p-adresse" autocomplete="street-address" placeholder="Rue, numéro, code postal, ville"></div>
+    <span class="eyebrow sec">TÉLÉPHONES</span>
+    <div class="two">
+      <div class="f"><label for="p-telpro">Professionnel</label><input id="p-telpro" type="tel" inputmode="tel" placeholder="064 …"></div>
+      <div class="f"><label for="p-telperso">Personnel</label><input id="p-telperso" type="tel" inputmode="tel" placeholder="04 …"></div>
+    </div>
+    <span class="eyebrow sec">DONNÉES</span>
+    <button type="button" class="link-btn danger" id="p-reset">Effacer tous mes trajets</button>
+  </form>
+  <div class="bottom sep">
+    <span class="note"><svg><use href="#i-phone"/></svg>Enregistré uniquement sur ce téléphone</span>
+    <button class="btn primary" id="p-save">ENREGISTRER</button>
+  </div>
+</section>
+
+</main>
+
+<!-- Fenêtre de confirmation -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2>
+    <p id="modal-text"></p>
+    <div class="modal-actions"><button class="btn outline" id="modal-no">Non</button><button class="btn primary" id="modal-yes">Oui</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/tesseract/tesseract.min.js" defer></script>
+<script src="vendor/exceljs.min.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/ocr.js" defer></script>
+<script src="js/export.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
