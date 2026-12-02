@@ -21,6 +21,8 @@
     try {
       const c = piste.getCapabilities && piste.getCapabilities();
       if (c && c.focusMode && c.focusMode.includes('continuous')) await piste.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      // léger zoom (×2) : les chiffres du compteur sont plus grands, donc mieux lus
+      if (c && c.zoom && c.zoom.max >= 1.5) await piste.applyConstraints({ advanced: [{ zoom: Math.min(2, c.zoom.max) }] });
     } catch (e) {}
     await video.play().catch(() => {});
     return { lampe: aLampe() };
@@ -65,11 +67,12 @@
     }
     const bw = sw * 0.9, bh = sh * hauteurBande;
     const bx = sx + (sw - bw) / 2, by = sy + sh / 2 - bh / 2;
-    // hauteur de travail : ~220 px, assez pour des chiffres nets sans ralentir
-    const echelle = 220 / bh;
+    // hauteur de travail : au moins 220 px, sans réduire une image déjà petite (chiffres lointains)
+    const H = Math.round(Math.min(480, Math.max(220, bh)));
+    const echelle = H / bh;
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(bw * echelle));
-    c.height = 220;
+    c.height = H;
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(source, bx, by, bw, bh, 0, 0, c.width, c.height);
@@ -154,16 +157,26 @@
         const conf = (l.words || []).reduce((a, w) => a + (w.confidence || 0), 0) / Math.max(1, (l.words || []).length);
         for (const m of txt.matchAll(/\d[\d ]{2,9}\d/g)) {
           const s = m[0].replace(/ /g, '');
-          if (s.length >= 3 && s.length <= 7) out.push({ n: Number(s), s, conf, moteur, passe });
+          if (s.length >= 3 && s.length <= 9) out.push({ n: Number(s), s, conf, moteur, passe });
         }
         for (const w of l.words || []) {
           const s = (w.text || '').replace(/\D/g, '');
-          if (s.length >= 3 && s.length <= 7) out.push({ n: Number(s), s, conf: w.confidence || 0, moteur, passe });
+          if (s.length >= 3 && s.length <= 9) out.push({ n: Number(s), s, conf: w.confidence || 0, moteur, passe });
         }
       }
     }
-    for (const m of ((data && data.text) || '').matchAll(/\d{3,7}/g)) out.push({ n: Number(m[0]), s: m[0], conf: (data.confidence || 0) * 0.8, moteur, passe });
-    return out;
+    for (const m of ((data && data.text) || '').matchAll(/\d{3,9}/g)) out.push({ n: Number(m[0]), s: m[0], conf: (data.confidence || 0) * 0.8, moteur, passe });
+    // « km » ou un symbole collé au nombre est souvent lu comme un chiffre de trop :
+    // on propose aussi les morceaux de 5 et 6 chiffres, un peu moins bien notés
+    const extra = [];
+    for (const c of out) {
+      if (c.s.length <= 6) continue;
+      for (const L of [6, 5]) for (let k = 0; k + L <= c.s.length; k++) {
+        const sub = c.s.slice(k, k + L);
+        extra.push({ n: Number(sub), s: sub, conf: c.conf - (k === 0 ? 6 : 12) - (6 - L) * 4, moteur, passe });
+      }
+    }
+    return out.filter(c => c.s.length <= 7).concat(extra);
   }
 
   function note(c, minimum) {
@@ -175,7 +188,7 @@
       const ecart = c.n - minimum;
       if (ecart >= 0 && ecart <= 1500) score += 60 - ecart / 50;   // juste au-dessus du dernier compteur : très plausible
       else if (ecart < 0) score -= 60;
-      else score -= 20;
+      else score -= 50;   // trop loin du dernier compteur : sûrement une erreur de lecture
     }
     return score;
   }
@@ -338,43 +351,45 @@
   }
 
   /* ---------- Lecture ---------- */
-  async function lire(source, largeur, hauteur, cadre, minimum) {
+  // images : liste de { source, largeur, hauteur } (plusieurs vues du même compteur = vote)
+  async function lire(images, cadre, minimum) {
     const ws = await preparer();
     const tous = [];
     journal = [];
-    const brut = decouper(source, largeur, hauteur, cadre, 0.42);
-    derniereImage = brut.toDataURL('image/jpeg', 0.8);
-    const src = gris(brut);
-    const clairs = chiffresClairs(src);
-    // Du plus probable au moins probable ; on s'arrête dès qu'un nombre est sûr
-    // fermer = épaississement des traits (relatif à la hauteur des chiffres), 0 = aucun
-    const essais = [
-      { inverser: clairs, fermer: 0.02 },
-      { inverser: clairs, fermer: 0 },
-      { inverser: clairs, fermer: 0.045 },
-      { inverser: !clairs, fermer: 0.02 },
-      { inverser: !clairs, fermer: 0 }
-    ];
-    for (let i = 0; i < essais.length; i++) {
-      const img = ligne(src, essais[i]);
-      if (!img) continue;
-      if (img.sept && !img.sept.douteux && img.sept.txt.length >= 4 && img.sept.txt.length <= 7) {
-        tous.push({ n: Number(img.sept.txt), s: img.sept.txt, conf: 55, moteur: '7seg', passe: i });
-        journal.push({ passe: i, moteur: '7seg', texte: img.sept.txt, conf: 55 });
+    for (let f = 0; f < images.length; f++) {
+      const { source, largeur, hauteur } = images[f];
+      const brut = decouper(source, largeur, hauteur, cadre, 0.42);
+      if (f === 0) derniereImage = brut.toDataURL('image/jpeg', 0.8);
+      const src = gris(brut);
+      const clairs = chiffresClairs(src);
+      // Du plus probable au moins probable ; fermer = épaississement des traits, 0 = aucun
+      const essais = [
+        { inverser: clairs, fermer: 0.02 },
+        { inverser: clairs, fermer: 0 },
+        { inverser: clairs, fermer: 0.045 },
+        { inverser: !clairs, fermer: 0.02 },
+        { inverser: !clairs, fermer: 0 }
+      ];
+      for (let i = 0; i < essais.length; i++) {
+        const img = ligne(src, essais[i]);
+        if (!img) continue;
+        if (img.sept && !img.sept.douteux && img.sept.txt.length >= 4 && img.sept.txt.length <= 7) {
+          tous.push({ n: Number(img.sept.txt), s: img.sept.txt, conf: 55, moteur: '7seg', passe: i });
+          journal.push({ image: f, passe: i, moteur: '7seg', texte: img.sept.txt, conf: 55 });
+        }
+        const passes = [];
+        for (const [nom, w] of [['ssd', ws.ssd], ['eng', ws.eng]]) {
+          if (!w) continue;
+          passes.push(w.setParameters({ tessedit_pageseg_mode: '7' }).then(() => w.recognize(img, {}, { blocks: true })).then(r => [nom, r]));
+        }
+        for (const [moteur, r] of await Promise.all(passes.map(p => p.catch(() => [null, null])))) {
+          if (!r) continue;
+          tous.push(...candidats(aplatir(r.data), moteur, i));
+          journal.push({ image: f, passe: i, moteur, texte: (r.data.text || '').trim(), conf: r.data.confidence, img: img.toDataURL('image/png') });
+        }
+        const meilleur = choisir(tous.slice(), minimum);
+        if (meilleur && meilleur.score > 95 && meilleur.s.length >= 5) return meilleur.n;
       }
-      const passes = [];
-      for (const [nom, w] of [['ssd', ws.ssd], ['eng', ws.eng]]) {
-        if (!w) continue;
-        passes.push(w.setParameters({ tessedit_pageseg_mode: '7' }).then(() => w.recognize(img, {}, { blocks: true })).then(r => [nom, r]));
-      }
-      for (const [moteur, r] of await Promise.all(passes.map(p => p.catch(() => [null, null])))) {
-        if (!r) continue;
-        const c = candidats(aplatir(r.data), moteur, i);
-        tous.push(...c);
-        journal.push({ passe: i, moteur, texte: (r.data.text || '').trim(), conf: r.data.confidence, img: img.toDataURL('image/png') });
-      }
-      const meilleur = choisir(tous.slice(), minimum);
-      if (meilleur && meilleur.score > 95) return meilleur.n;
     }
     const m = choisir(tous, minimum);
     // moins de 4 chiffres : lecture trop incertaine, on laisse taper
@@ -390,14 +405,23 @@
     return Object.assign({}, data, { lines, words });
   }
 
+  // Trois images prises à 250 ms d'intervalle : si l'une est floue, les autres compensent
   async function lireDepuisVideo(video, cadre, minimum) {
-    return lire(video, video.videoWidth, video.videoHeight, cadre, minimum);
+    const images = [];
+    for (let k = 0; k < 3; k++) {
+      if (k) await new Promise(r => setTimeout(r, 250));
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      images.push({ source: c, largeur: c.width, hauteur: c.height });
+    }
+    return lire(images, cadre, minimum);
   }
 
   async function lireDepuisFichier(fichier, minimum) {
     const bitmap = await createImageBitmap(fichier);
     // photo prise sans viseur : on suppose le compteur au centre, cadré comme dans le viseur
-    return lire(bitmap, bitmap.width, bitmap.height, 31 / 20, minimum);
+    return lire([{ source: bitmap, largeur: bitmap.width, hauteur: bitmap.height }], 31 / 20, minimum);
   }
 
   window.Ocr = {
