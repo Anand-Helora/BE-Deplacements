@@ -76,6 +76,9 @@
     const p = S.etat.profil.prenom.trim();
     $('#garde-titre').textContent = p ? 'Bonjour, ' + p + '.' : 'Mes déplacements';
     $('.garde .eyebrow').textContent = p ? 'MES DÉPLACEMENTS' : 'HELORA';
+    const rm = rappelMois();
+    $('#garde-mois').hidden = !rm;
+    if (rm) $('#garde-mois-txt').textContent = rm.texte;
     const enc = S.etat.enCours;
     $('#garde-go').textContent = enc ? 'REPRENDRE LE TRAJET' : 'DÉMARRER';
     $('#garde-rappel').hidden = !enc;
@@ -86,6 +89,36 @@
     }
   };
   $('#garde-rappel').onclick = () => ouvrirSaisie('arrivee');
+
+  /* Rappel d'envoi : les 4 derniers jours du mois, puis les 10 premiers jours du mois suivant
+     tant que la feuille précédente n'a pas été envoyée (ou a changé depuis l'envoi). */
+  function signature(cle) {
+    const l = S.trajetsDuMois(cle);
+    return l.length + ':' + l.reduce((a, t) => a + (Number(t.km) || 0), 0);
+  }
+  function feuilleEnvoyee(cle) {
+    const e = (S.etat.envois || {})[cle];
+    return !!e && e.sig === signature(cle);
+  }
+  function rappelMois() {
+    const auj = new Date(S.aujourdhui() + 'T12:00:00');
+    const cle = S.cleMois(S.aujourdhui());
+    const dernier = new Date(auj.getFullYear(), auj.getMonth() + 1, 0).getDate();
+    const reste = dernier - auj.getDate();
+    const nomMois = c => Export.libelleMois(c).split(' ')[0];
+    if (reste <= 3 && S.trajetsDuMois(cle).length && !feuilleEnvoyee(cle)) {
+      const quand = reste === 0 ? 'Dernier jour du mois' : reste === 1 ? 'Le mois se termine demain' : 'Plus que ' + reste + ' jours avant la fin du mois';
+      return { cle, texte: quand + ' : pensez à envoyer la feuille de ' + nomMois(cle) + '.' };
+    }
+    const prec = decalerMois(cle, -1);
+    if (auj.getDate() <= 10 && S.trajetsDuMois(prec).length && !feuilleEnvoyee(prec)) {
+      const deja = (S.etat.envois || {})[prec];
+      return { cle: prec, texte: deja ? 'La feuille de ' + nomMois(prec) + ' a changé depuis son envoi. Renvoyez-la.'
+                                       : 'La feuille de ' + nomMois(prec) + ' n’a pas encore été envoyée.' };
+    }
+    return null;
+  }
+  $('#garde-mois').onclick = () => { const r = rappelMois(); if (r) { ctx.feuilleMois = r.cle; aller('feuille'); } };
   $('#garde-go').onclick = () => aller(S.etat.enCours ? 'enroute' : 'trajets');
 
   /* ---------- 2. Mes trajets ---------- */
@@ -355,6 +388,7 @@
     if (liste.length) {
       const p = document.createElement('span'); p.className = 'pied';
       p.textContent = liste.length + (liste.length > 1 ? ' trajets' : ' trajet') + ' ce mois-ci.' +
+        (feuilleEnvoyee(cle) ? ' Envoyée le ' + new Date(S.etat.envois[cle].le + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + '.' : '') +
         (liste.length > Export.LIGNES ? ' La feuille officielle a ' + Export.LIGNES + ' lignes : l’export sera fait en ' + Math.ceil(liste.length / Export.LIGNES) + ' fichiers.' : '');
       box.appendChild(p);
     }
@@ -377,6 +411,11 @@
     btn.disabled = true; $('#fe-save').disabled = true; lib.textContent = 'PRÉPARATION…';
     try {
       const r = await Export.exporterMois(p, ctx.feuilleMois, S.trajetsDuMois(ctx.feuilleMois), mode);
+      if (r.resultat === 'partage' || r.resultat === 'enregistre') {
+        S.etat.envois = S.etat.envois || {};
+        S.etat.envois[ctx.feuilleMois] = { le: S.aujourdhui(), sig: signature(ctx.feuilleMois) };
+        S.sauver();
+      }
       const plusieurs = r.parties > 1 ? r.parties + ' fichiers' : 'Feuille';
       if (r.resultat === 'partage') toast(plusieurs + (r.parties > 1 ? ' partagés.' : ' partagée.'));
       else if (r.resultat === 'enregistre') toast(plusieurs + (r.parties > 1 ? ' enregistrés.' : ' enregistrée.'));

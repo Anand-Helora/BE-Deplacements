@@ -17,7 +17,8 @@
     trajets: [],          // {id, date:'AAAA-MM-JJ', depart, arrivee, intermediaire, kmDepart, kmArrivee, km, motif, journeeEntiere, arCW}
     enCours: null,        // {depart, arrivee, kmDepart, debut}
     dernierKm: null,
-    dernierLieu: null
+    dernierLieu: null,
+    envois: {}            // 'AAAA-MM' -> {le:'AAAA-MM-JJ', sig} : feuille partagée ou enregistrée
   });
 
   let etat = vide();
