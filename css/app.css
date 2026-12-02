@@ -163,6 +163,7 @@ h1{margin:8px 0 0;font-size:36px;line-height:1.05;font-weight:300;letter-spacing
 .unit{margin-left:auto;font-size:20px;font-weight:600;color:var(--gris)}
 .valnote{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--turq-txt)}
 .valnote.warn{color:var(--orange)}
+.photo-lue{display:block;margin:12px 24px 0;width:calc(100% - 48px);height:72px;object-fit:cover;border-radius:16px;background:var(--vert-3)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pad button{height:62px;border-radius:31px;background:var(--tint);color:var(--vert);font-size:28px;font-weight:600;display:flex;align-items:center;justify-content:center}
 .pad button:active{background:var(--tint-2)}

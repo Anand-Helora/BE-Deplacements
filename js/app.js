@@ -214,7 +214,8 @@
     const msg = $('#vf-msg');
     try {
       const n = await promesse;
-      ouvrirSaisie(n != null ? String(n) : '', n != null);
+      ctx.photo = Ocr.derniereImage;
+      ouvrirSaisie(n != null ? String(n) : '', n != null, true);
     } catch (e) {
       toast(e && e.message === 'ocr-indisponible' ? 'Lecture indisponible pour le moment. Tapez le kilométrage.' : 'Lecture impossible. Tapez le kilométrage.');
       ouvrirSaisie('', false);
@@ -242,8 +243,9 @@
   };
 
   /* ---------- 4/7. Vérifier ou taper le kilométrage ---------- */
-  function ouvrirSaisie(valeur, lue) {
+  function ouvrirSaisie(valeur, lue, avecPhoto) {
     ctx.saisie = valeur; ctx.saisieLue = lue;
+    if (!avecPhoto) ctx.photo = null;
     aller('saisie');
   }
 
@@ -273,7 +275,10 @@
     $('#saisie-val').textContent = ctx.saisie ? fmtKm(ctx.saisie) : '';
     const note = $('#saisie-note');
     note.className = 'valnote';
+    const ph = $('#saisie-photo');
+    ph.hidden = !ctx.photo; if (ctx.photo) ph.src = ctx.photo;
     if (ctx.saisieLue) note.innerHTML = svg('i-check') + 'Lu sur la photo, vérifiez les chiffres';
+    else if (ctx.photo && !ctx.saisie) { note.className = 'valnote warn'; note.textContent = 'Chiffres non lus : tapez-les en vous aidant de la photo'; }
     else if (ctx.scanMode === 'arrivee' && S.etat.enCours) note.textContent = 'Au départ : ' + fmtKm(S.etat.enCours.kmDepart) + ' km';
     else note.textContent = 'Tapez les chiffres du compteur';
     $('#saisie-ok').disabled = !ctx.saisie;

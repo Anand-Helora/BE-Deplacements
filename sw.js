@@ -1,5 +1,5 @@
 /* Garde l'appli en cache pour qu'elle s'ouvre même sans réseau. */
-const VERSION = 'be-deplacements-v2';
+const VERSION = 'be-deplacements-v3';
 const FICHIERS = [
   './', 'index.html', 'css/app.css', 'js/store.js', 'js/ocr.js', 'js/export.js', 'js/app.js',
   'modele/deplacements.xlsx', 'vendor/exceljs.min.js', 'vendor/tesseract/tesseract.min.js', 'vendor/tesseract/worker.min.js',
