@@ -43,6 +43,7 @@
 
   /* ---------- Moteurs ---------- */
   function preparer() {
+    if (window.Lecteur) Lecteur.charger().catch(() => {});
     if (workers) return workers;
     if (!window.Tesseract) return Promise.reject(new Error('ocr-indisponible'));
     const base = new URL('vendor/tesseract/', document.baseURI).href;
@@ -171,9 +172,9 @@
     const extra = [];
     for (const c of out) {
       if (c.s.length <= 6) continue;
-      for (const L of [6, 5]) for (let k = 0; k + L <= c.s.length; k++) {
+      for (const L of [6, 5, 4, 3]) for (let k = 0; k + L <= c.s.length; k++) {
         const sub = c.s.slice(k, k + L);
-        extra.push({ n: Number(sub), s: sub, conf: c.conf - (k === 0 ? 6 : 12) - (6 - L) * 4, moteur, passe });
+        extra.push({ n: Number(sub), s: sub, conf: c.conf - (k === 0 ? 6 : 12) - (6 - L) * 6, moteur, passe });
       }
     }
     return out.filter(c => c.s.length <= 7).concat(extra);
@@ -181,14 +182,18 @@
 
   function note(c, minimum) {
     let score = c.conf;
+    const sig = String(c.n).length;          // chiffres significatifs (sans les zéros de tête)
     if (c.s.length >= 5 && c.s.length <= 6) score += 25;
-    else if (c.s.length === 4) score += 5;
-    else score -= 15;
+    else if (c.s.length === 4) score += 8;
+    else if (c.s.length === 7) score -= 15;
+    else score -= 5;
     if (minimum) {
       const ecart = c.n - minimum;
-      if (ecart >= 0 && ecart <= 1500) score += 60 - ecart / 50;   // juste au-dessus du dernier compteur : très plausible
+      if (ecart >= 0 && ecart <= 1500) score += 70 - ecart / 40;   // juste au-dessus du dernier compteur : très plausible
+      else if (ecart < 0 && ecart > -3) score += 10;               // relu à l'identique
       else if (ecart < 0) score -= 60;
       else score -= 50;   // trop loin du dernier compteur : sûrement une erreur de lecture
+      if (String(minimum).length !== sig && Math.abs(ecart) > 1500) score -= 20;
     }
     return score;
   }
@@ -353,13 +358,34 @@
   /* ---------- Lecture ---------- */
   // images : liste de { source, largeur, hauteur } (plusieurs vues du même compteur = vote)
   async function lire(images, cadre, minimum) {
-    const ws = await preparer();
     const tous = [];
     journal = [];
-    for (let f = 0; f < images.length; f++) {
-      const { source, largeur, hauteur } = images[f];
-      const brut = decouper(source, largeur, hauteur, cadre, 0.42);
-      if (f === 0) derniereImage = brut.toDataURL('image/jpeg', 0.8);
+    const bandes = images.map(({ source, largeur, hauteur }) => decouper(source, largeur, hauteur, cadre, 0.42));
+    derniereImage = bandes[0].toDataURL('image/jpeg', 0.8);
+
+    // 1. Lecteur entraîné (rapide, le plus fiable)
+    if (window.Lecteur) {
+      for (let f = 0; f < bandes.length; f++) {
+        try {
+          const r = await Lecteur.lire(bandes[f]);
+          journal.push({ image: f, moteur: 'cnn', texte: r.txt, conf: Math.round(r.conf * 100) });
+          if (r.txt.length >= 3 && r.txt.length <= 8) tous.push({ n: Number(r.txt), s: r.txt.replace(/^0+(?=\d{3})/, ''), conf: 40 + 60 * r.conf, moteur: 'cnn', passe: f });
+        } catch (e) { break; }
+      }
+      const cnn = tous.filter(c => c.moteur === 'cnn');
+      if (cnn.length) {
+        const m = choisir(cnn.slice(), minimum);
+        const accord = cnn.filter(c => c.n === m.n).length;
+        const sur = m.conf >= 92 || (accord >= 2 && m.conf >= 75);
+        const plausible = !minimum || (m.n >= minimum - 2 && m.n - minimum <= 1500);
+        if (sur && plausible) return m.n;
+      }
+    }
+
+    // 2. Sinon, Tesseract en renfort
+    const ws = await preparer();
+    for (let f = 0; f < bandes.length; f++) {
+      const brut = bandes[f];
       const src = gris(brut);
       const clairs = chiffresClairs(src);
       // Du plus probable au moins probable ; fermer = épaississement des traits, 0 = aucun
@@ -393,7 +419,11 @@
     }
     const m = choisir(tous, minimum);
     // moins de 4 chiffres : lecture trop incertaine, on laisse taper
-    return m && m.s.length >= 4 ? m.n : null;
+    if (!m) return null;
+    const confirme = tous.filter(c => c.n === m.n).length >= 2;
+    const proche = minimum && m.n >= minimum && m.n - minimum <= 1500;
+    if (String(m.n).length >= 4 || proche || (confirme && m.conf >= 60)) return m.n;
+    return null;
   }
 
   // Tesseract.js 5 : mots et lignes rangés dans blocks → paragraphs → lines → words

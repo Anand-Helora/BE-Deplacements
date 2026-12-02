@@ -83,7 +83,7 @@
 
   /* ---------- 2. Mes trajets ---------- */
   function construireRoue(el, cle) {
-    el.innerHTML = '<div class="sp"></div>' + S.SITES.map(s => '<div class="it" data-site="' + s + '">' + s + '</div>').join('') + '<div class="sp"></div>';
+    el.innerHTML = '<div class="sp"></div>' + S.LIEUX.map(s => '<div class="it" data-site="' + s + '">' + s + '</div>').join('') + '<div class="sp"></div>';
     let t;
     el.addEventListener('scroll', () => {
       clearTimeout(t);
@@ -96,11 +96,11 @@
     });
   }
   function hauteurItem(el) { const it = el.querySelector('.it'); return it ? it.offsetHeight : 48; }
-  function indexRoue(el) { return Math.max(0, Math.min(S.SITES.length - 1, Math.round(el.scrollTop / hauteurItem(el)))); }
+  function indexRoue(el) { return Math.max(0, Math.min(S.LIEUX.length - 1, Math.round(el.scrollTop / hauteurItem(el)))); }
   function marquerRoue(el) { const i = indexRoue(el); $$('.it', el).forEach((it, k) => it.classList.toggle('on', k === i)); }
-  function lireRoue(el, cle) { ctx.choix[cle] = S.SITES[indexRoue(el)]; marquerRoue(el); }
+  function lireRoue(el, cle) { ctx.choix[cle] = S.LIEUX[indexRoue(el)]; marquerRoue(el); }
   function placerRoue(el, site, doux) {
-    const i = Math.max(0, S.SITES.indexOf(site));
+    const i = Math.max(0, S.LIEUX.indexOf(site));
     el.scrollTo({ top: i * hauteurItem(el), behavior: doux ? 'smooth' : 'auto' });
     marquerRoue(el);
   }
@@ -130,7 +130,7 @@
     if (!r.jours.length) $('#tr-jours').textContent = 'Votre premier trajet apparaîtra ici.';
 
     const e = S.etat;
-    const dep = ctx.choix.depart || e.dernierLieu || e.profil.site || S.SITES[1];
+    const dep = ctx.choix.depart || e.dernierLieu || e.profil.site || 'Jolimont';
     const arr = ctx.choix.arrivee && ctx.choix.arrivee !== dep ? ctx.choix.arrivee : S.SITES.find(s => s !== dep);
     ctx.choix.depart = dep; ctx.choix.arrivee = arr;
     requestAnimationFrame(() => { placerRoue($('#wheel-dep'), dep); placerRoue($('#wheel-arr'), arr); });
@@ -458,7 +458,7 @@
 
   /* ---------- 10. Trajet oublié ---------- */
   function remplirSelect(el, valeur) {
-    el.innerHTML = S.SITES.map(s => '<option>' + s + '</option>').join('');
+    el.innerHTML = S.LIEUX.map(s => '<option>' + s + '</option>').join('');
     el.value = valeur;
   }
   construireMotifs($('[data-motifs=oublie]'), true, m => { ctx.oublie.motif = m; marquerMotif($('[data-motifs=oublie]'), m); });
@@ -469,7 +469,7 @@
     ctx.oublie = { km: '', motif: null };
     const d = $('#ob-date');
     d.value = S.aujourdhui(); d.max = S.aujourdhui();
-    const dep = e.profil.site || e.dernierLieu || S.SITES[1];
+    const dep = e.profil.site || e.dernierLieu || 'Jolimont';
     remplirSelect($('#ob-dep'), dep);
     remplirSelect($('#ob-arr'), S.SITES.find(s => s !== dep));
     $('#ob-val').textContent = '';

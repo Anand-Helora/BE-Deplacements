@@ -3,6 +3,8 @@
   const CLE = 'be-deplacements.v1';
 
   const SITES = ['La Régie', 'Jolimont', 'Lobbes', 'Nivelles', 'Tubize', 'Constantinople', 'Kennedy', 'Warquignies'];
+  // Lieux proposés au départ et à l'arrivée : le domicile en plus des sites
+  const LIEUX = ['Domicile'].concat(SITES);
   const SITES_CW = ['Constantinople', 'Warquignies'];
   const MOTIFS = [
     { id: 'Réunion', icone: 'm-reunion' },
@@ -80,7 +82,7 @@
   charger();
 
   window.Store = {
-    SITES, SITES_CW, MOTIFS,
+    SITES, LIEUX, SITES_CW, MOTIFS,
     get etat() { return etat; },
     get stockageOk() { return stockageOk; },
     sauver, aujourdhui, iso, cleMois, trajetsDuMois, ajouterTrajet, supprimerTrajet, estCW,

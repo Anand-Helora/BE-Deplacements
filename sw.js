@@ -1,7 +1,7 @@
 /* Garde l'appli en cache pour qu'elle s'ouvre même sans réseau. */
-const VERSION = 'be-deplacements-v4';
+const VERSION = 'be-deplacements-v5';
 const FICHIERS = [
-  './', 'index.html', 'css/app.css', 'js/store.js', 'js/ocr.js', 'js/export.js', 'js/app.js',
+  './', 'index.html', 'css/app.css', 'js/store.js', 'js/ocr.js', 'js/lecteur.js', 'vendor/lecteur/lecteur.json', 'vendor/lecteur/lecteur.bin', 'js/export.js', 'js/app.js',
   'modele/deplacements.xlsx', 'vendor/exceljs.min.js', 'vendor/tesseract/tesseract.min.js', 'vendor/tesseract/worker.min.js',
   'fonts/nunito-latin-300-normal.woff2', 'fonts/nunito-latin-400-normal.woff2', 'fonts/nunito-latin-600-normal.woff2', 'fonts/nunito-latin-700-normal.woff2', 'fonts/nunito-latin-800-normal.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
