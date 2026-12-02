@@ -420,24 +420,36 @@
       box.appendChild(p);
     }
     $('#fe-export').disabled = !liste.length;
+    $('#fe-save').disabled = !liste.length;
   };
 
-  $('#fe-export').onclick = async () => {
+  const PARTAGE = Export.peutPartager();
+  const LIB_EXPORT = PARTAGE ? 'PARTAGER LA FEUILLE' : 'TÉLÉCHARGER LA FEUILLE';
+  $('#fe-export span').textContent = LIB_EXPORT;
+  $('#fe-export use').setAttribute('href', PARTAGE ? '#i-share' : '#i-down');
+  $('#fe-save').hidden = !PARTAGE;   // sans menu Partager, le bouton principal télécharge déjà
+
+  async function exporter(mode) {
     const p = S.etat.profil;
     if (!p.nom.trim() && !p.prenom.trim()) {
-      if (await confirmer('Compléter vos paramètres ?', 'Votre nom n’est pas encore renseigné. Il doit figurer sur la feuille.', 'Compléter', 'Exporter quand même')) { aller('parametres'); return; }
+      if (await confirmer('Compléter vos paramètres ?', 'Votre nom n’est pas encore renseigné. Il doit figurer sur la feuille.', 'Compléter', 'Continuer quand même')) { aller('parametres'); return; }
     }
-    const btn = $('#fe-export');
-    btn.disabled = true; btn.textContent = 'PRÉPARATION…';
+    const btn = $('#fe-export'), lib = $('#fe-export span');
+    btn.disabled = true; $('#fe-save').disabled = true; lib.textContent = 'PRÉPARATION…';
     try {
-      const r = await Export.exporterMois(p, ctx.feuilleMois, S.trajetsDuMois(ctx.feuilleMois));
-      if (!r.resultats.includes('annule')) toast(r.parties > 1 ? r.parties + ' fichiers Excel prêts.' : 'Feuille Excel prête.');
+      const r = await Export.exporterMois(p, ctx.feuilleMois, S.trajetsDuMois(ctx.feuilleMois), mode);
+      const plusieurs = r.parties > 1 ? r.parties + ' fichiers' : 'Feuille';
+      if (r.resultat === 'partage') toast(plusieurs + (r.parties > 1 ? ' partagés.' : ' partagée.'));
+      else if (r.resultat === 'enregistre') toast(plusieurs + (r.parties > 1 ? ' enregistrés.' : ' enregistrée.'));
     } catch (e) {
-      toast(e && e.message === 'excel-indisponible' ? 'Export indisponible pour le moment. Réessayez.' : 'L’export a échoué. Réessayez.');
+      toast('La feuille n’a pas pu être préparée. Réessayez.');
     } finally {
-      btn.disabled = false; btn.textContent = 'EXPORTER LA FEUILLE';
+      btn.disabled = false; $('#fe-save').disabled = false; lib.textContent = LIB_EXPORT;
+      rendus.feuille();
     }
-  };
+  }
+  $('#fe-export').onclick = () => exporter('partager');
+  $('#fe-save').onclick = () => exporter('enregistrer');
 
   /* ---------- 10. Trajet oublié ---------- */
   function remplirSelect(el, valeur) {

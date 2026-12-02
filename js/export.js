@@ -54,34 +54,60 @@
     return 'Deplacements_' + qui + '_' + annee + '-' + String(mois).padStart(2, '0') + (parties > 1 ? '_partie' + partie : '') + '.xlsx';
   }
 
-  async function telecharger(blob, nom) {
-    const fichier = new File([blob], nom, { type: blob.type });
-    // Sur téléphone : feuille de partage (Outlook, Teams, Fichiers…) si possible
-    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      try { await navigator.share({ files: [fichier], title: nom }); return 'partage'; }
-      catch (e) { if (e && e.name === 'AbortError') return 'annule'; }
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = nom;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    return 'telecharge';
+  const TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+  // Le téléphone sait-il partager des fichiers (menu Partager du système) ?
+  function peutPartager() {
+    try {
+      const essai = new File([new Blob(['x'], { type: TYPE })], 'essai.xlsx', { type: TYPE });
+      return !!(navigator.canShare && navigator.canShare({ files: [essai] }));
+    } catch (e) { return false; }
   }
 
-  async function exporterMois(profil, cleMois, trajets) {
+  function enregistrer(fichier) {
+    const url = URL.createObjectURL(fichier);
+    const a = document.createElement('a');
+    a.href = url; a.download = fichier.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function fabriquer(profil, cleMois, trajets) {
     const parties = Math.max(1, Math.ceil(trajets.length / LIGNES));
-    const resultats = [];
+    const fichiers = [];
     for (let p = 1; p <= parties; p++) {
       const wb = await classeur();
       const ws = wb.getWorksheet(FEUILLE);
       if (!ws) throw new Error('feuille-introuvable');
       remplir(ws, profil, cleMois, trajets.slice((p - 1) * LIGNES, p * LIGNES), p, parties);
       const buf = await wb.xlsx.writeBuffer();
-      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      resultats.push(await telecharger(blob, nomFichier(profil, cleMois, p, parties)));
+      fichiers.push(new File([buf], nomFichier(profil, cleMois, p, parties), { type: TYPE }));
     }
-    return { parties, resultats };
+    return fichiers;
+  }
+
+  // mode 'partager' : menu Partager du téléphone (Outlook, Teams, Fichiers…), sinon téléchargement
+  // mode 'enregistrer' : téléchargement direct sur le téléphone
+  async function exporterMois(profil, cleMois, trajets, mode = 'partager') {
+    const fichiers = await fabriquer(profil, cleMois, trajets);
+    if (mode === 'partager' && navigator.canShare && navigator.canShare({ files: fichiers })) {
+      const total = trajets.reduce((a, t) => a + (Number(t.km) || 0), 0);
+      const qui = [profil.prenom, profil.nom].filter(Boolean).join(' ');
+      try {
+        await navigator.share({
+          files: fichiers,
+          title: 'Déplacements ' + libelleMois(cleMois),
+          text: 'Feuille de déplacements professionnels de ' + libelleMois(cleMois) +
+                (qui ? ', ' + qui : '') + ' : ' + trajets.length + (trajets.length > 1 ? ' trajets, ' : ' trajet, ') + total + ' km.'
+        });
+        return { parties: fichiers.length, resultat: 'partage' };
+      } catch (e) {
+        if (e && e.name === 'AbortError') return { parties: fichiers.length, resultat: 'annule' };
+        // partage refusé par le téléphone : on enregistre à la place
+      }
+    }
+    fichiers.forEach(enregistrer);
+    return { parties: fichiers.length, resultat: 'enregistre' };
   }
 
   function libelleMois(cleMois) {
@@ -89,5 +115,5 @@
     return MOIS[mois - 1] + ' ' + annee;
   }
 
-  window.Export = { exporterMois, libelleMois, LIGNES };
+  window.Export = { exporterMois, libelleMois, peutPartager, LIGNES };
 })();

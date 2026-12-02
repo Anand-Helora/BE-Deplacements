@@ -54,6 +54,9 @@ h1{margin:8px 0 0;font-size:36px;line-height:1.05;font-weight:300;letter-spacing
 .btn.outline{height:52px;border:2px solid var(--vert);color:var(--vert);font-size:16px}
 .btn.outline-light{height:52px;border:2px solid var(--tint-2);color:#fff;font-size:16px;font-weight:700}
 .link-btn{display:flex;align-items:center;justify-content:center;height:44px;font-size:16px;font-weight:600;color:var(--vert)}
+.link-btn svg{width:18px;height:18px;margin-right:8px}
+[data-screen=feuille] .bottom{gap:6px}
+.btn.primary svg{width:22px;height:22px}
 .link-btn.muted{color:var(--gris);font-weight:400;font-size:15px}
 .link-btn.danger{color:var(--orange);justify-content:flex-start}
 :focus-visible{outline:3px solid var(--turq);outline-offset:2px}
